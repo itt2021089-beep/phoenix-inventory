@@ -62,16 +62,33 @@ function Stat({
       <p className="text-xs text-muted-foreground">{label}</p>
       <p
         className={cn(
-          'text-xl font-semibold tabular-nums',
+          'text-2xl font-semibold tabular-nums',
           tone === 'warn' && value > 0 && 'text-red-700 dark:text-red-400',
         )}
       >
         {value}
       </p>
       {parts.length > 0 && (
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          {parts.map((p) => `${p.name} ${p.n}`).join(' · ')}
-        </p>
+        <ul className="mt-2 space-y-1.5 border-t pt-2">
+          {parts.map((p) => (
+            <li key={p.name}>
+              <div className="flex items-baseline justify-between gap-2 text-sm">
+                <span className="truncate">{p.name}</span>
+                <span className="font-semibold tabular-nums">{p.n}</span>
+              </div>
+              {/* Each category's share of the tile's total. */}
+              <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                <div
+                  className={cn(
+                    'h-full rounded-full',
+                    tone === 'warn' ? 'bg-red-500' : 'bg-primary',
+                  )}
+                  style={{ width: `${value > 0 ? Math.round((p.n / value) * 100) : 0}%` }}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
     </Link>
   )
