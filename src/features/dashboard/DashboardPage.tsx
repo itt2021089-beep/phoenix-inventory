@@ -32,82 +32,128 @@ import {
   attentionItems,
   type DueRow,
   dueLabel,
+  type EquipmentCard,
+  equipmentCards,
   sortDue,
-  tileBreakdown,
 } from './panels'
+import { CategoryIcon } from './categoryIcon'
 import { departmentGrid, useDashboard } from './useDashboard'
 
-function Stat({
+/** One of the three big numbers on a category card; it opens the matching asset list. */
+function Count({
   label,
-  value,
+  n,
   to,
-  tone,
-  parts = [],
-  big = false,
+  className,
 }: {
   label: string
-  value: number
+  n: number
   to: string
-  tone?: 'warn'
-  /** The same count by category, so "32" isn't read as 32 laptops. */
-  parts?: { name: string; n: number }[]
-  /** In Use and Spare: the numbers that matter most, shown large. */
-  big?: boolean
+  className: string
 }) {
-  const warn = tone === 'warn' && value > 0
   return (
     <Link
       to={to}
-      className={cn(
-        'flex flex-col rounded-lg border bg-card text-center transition-colors hover:bg-accent',
-        big ? 'px-5 py-4' : 'px-4 py-3',
-        warn && 'border-red-300 dark:border-red-900',
-      )}
+      className="flex flex-1 flex-col items-center rounded-lg px-2 py-2 transition-colors hover:bg-accent"
     >
-      <p className={cn('font-semibold', big ? 'text-lg' : 'text-sm text-muted-foreground')}>
-        {label}
-      </p>
-      <p
+      <span
         className={cn(
-          'font-bold tabular-nums',
-          big ? 'text-5xl' : 'text-3xl',
-          warn && 'text-red-700 dark:text-red-400',
+          'text-4xl font-bold tabular-nums sm:text-5xl',
+          n === 0 && 'opacity-30',
+          className,
         )}
       >
-        {value}
-      </p>
-      {parts.length > 0 && (
-        <ul className={cn('mt-3 space-y-2 border-t pt-3 text-left', big && 'sm:px-4')}>
-          {parts.map((p) => (
-            <li key={p.name}>
-              <div
-                className={cn(
-                  'flex items-baseline justify-between gap-2',
-                  big ? 'text-base' : 'text-sm',
-                )}
-              >
-                <span className="truncate font-medium">{p.name}</span>
-                <span className="font-bold tabular-nums">{p.n}</span>
-              </div>
-              {/* Each category's share of the tile's total. */}
-              <div
-                className={cn('mt-1 overflow-hidden rounded-full bg-muted', big ? 'h-2.5' : 'h-2')}
-              >
-                <div
-                  className={cn('h-full rounded-full', warn ? 'bg-red-500' : 'bg-primary')}
-                  style={{ width: `${value > 0 ? Math.round((p.n / value) * 100) : 0}%` }}
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+        {n}
+      </span>
+      <span className="mt-1 text-sm font-semibold">{label}</span>
     </Link>
   )
 }
 
+/** A category at a glance: how many are in use, ready to issue, and away for repair. */
+function EquipmentCardView({ c }: { c: EquipmentCard }) {
+  const list = `/assets?category=${c.id}`
+  // The bar splits everything active in this category the same way as the numbers.
+  const segments = [
+    { n: c.inUse, cls: 'bg-blue-600 dark:bg-blue-500', label: 'In use' },
+    { n: c.spare, cls: 'bg-emerald-500', label: 'Spare' },
+    { n: c.repair, cls: 'bg-amber-500', label: 'Repair' },
+    { n: c.lost, cls: 'bg-red-500', label: 'Lost / stolen' },
+  ].filter((x) => x.n > 0)
+  const barTotal = segments.reduce((sum, x) => sum + x.n, 0)
+
+  return (
+    <Card className={cn('gap-4', c.belowMin && 'border-red-300 dark:border-red-900')}>
+      <CardHeader className="flex flex-row items-center gap-3">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+          <CategoryIcon prefix={c.prefix} className="size-6" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <CardTitle className="text-xl">
+            <Link to={list} className="underline-offset-4 hover:underline">
+              {c.name}
+            </Link>
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">{c.total} in total</p>
+        </div>
+        {c.belowMin && (
+          <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-800 dark:bg-red-950 dark:text-red-300">
+            Spares below {c.minSpares}
+          </span>
+        )}
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex divide-x">
+          <Count
+            label="In use"
+            n={c.inUse}
+            to={`${list}&status=in_use`}
+            className="text-blue-700 dark:text-blue-400"
+          />
+          <Count
+            label="Spare"
+            n={c.spare}
+            to={`${list}&status=spare`}
+            className="text-emerald-600 dark:text-emerald-400"
+          />
+          <Count
+            label="Repair"
+            n={c.repair}
+            to={`${list}&status=needs_repair`}
+            className="text-amber-600 dark:text-amber-400"
+          />
+        </div>
+        {barTotal > 0 && (
+          <div
+            className="flex h-3 overflow-hidden rounded-full bg-muted"
+            role="img"
+            aria-label={segments.map((x) => `${x.label} ${x.n}`).join(', ')}
+          >
+            {segments.map((x) => (
+              <div
+                key={x.label}
+                className={x.cls}
+                style={{ width: `${(x.n / barTotal) * 100}%` }}
+              />
+            ))}
+          </div>
+        )}
+        {c.lost > 0 && (
+          <Link
+            to={`${list}&status=lost_stolen`}
+            className="block text-sm font-medium text-red-700 hover:underline dark:text-red-400"
+          >
+            {c.lost} lost / stolen
+          </Link>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
 /**
- * Home: the shortcuts Sahan uses most, then one list of what needs doing, then the counts.
+ * Home: the shortcuts Sahan uses most, then one list of what needs doing, then each category
+ * (in use, spare, repair) and each department.
  * The full reminder list is folded away at the bottom; the list at the top groups it.
  */
 export function DashboardPage() {
@@ -124,10 +170,7 @@ export function DashboardPage() {
     )
   }
 
-  const t = data.totals
-  const shownCategories = data.categories.filter(
-    (c) => (c.active_total ?? 0) > 0 || (c.min_spares ?? 0) > 0,
-  )
+  const cards = equipmentCards(data.categories)
   // Shared items (no department) are left out here: a "Common" row read like a department.
   const grid = departmentGrid(data.departments.filter((r) => r.department_id !== null))
   const attention = attentionItems(data)
@@ -173,145 +216,74 @@ export function DashboardPage() {
 
       <AttentionPanel items={attention} onOpenDue={openDue} />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Stat
-          big
-          label="In Use"
-          value={t?.in_use ?? 0}
-          to="/assets?status=in_use"
-          parts={tileBreakdown(data.categories, (c) => c.in_use ?? 0)}
-        />
-        <Stat
-          big
-          label="Spare (ready to issue)"
-          value={t?.spare_total ?? 0}
-          to="/assets?status=spare"
-          parts={tileBreakdown(data.categories, (c) => c.spare ?? 0)}
-        />
-      </div>
+      <section className="space-y-3">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-lg font-semibold">Equipment</h2>
+          <Link to="/assets" className="text-sm text-primary hover:underline">
+            All assets
+          </Link>
+        </div>
+        {cards.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No assets yet. Add them from Assets.</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {cards.map((c) => (
+              <EquipmentCardView key={c.id} c={c} />
+            ))}
+          </div>
+        )}
+      </section>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Stat
-          label="Faulty / Under Repair"
-          value={t?.faulty_or_repair ?? 0}
-          to="/assets?status=needs_repair"
-          tone="warn"
-          parts={tileBreakdown(data.categories, (c) => (c.faulty ?? 0) + (c.under_repair ?? 0))}
-        />
-        <Stat
-          label="Lost / Stolen"
-          value={t?.lost_stolen ?? 0}
-          to="/assets?status=lost_stolen"
-          tone="warn"
-        />
-        <Stat label="Active (not retired)" value={t?.active_total ?? 0} to="/assets" />
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Spare pool by category</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {shownCategories.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No assets yet. Add them, or import the workbook.
-              </p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Category</TableHead>
-                    <TableHead className="text-right">In Use</TableHead>
-                    <TableHead className="text-right">Spare</TableHead>
-                    <TableHead className="text-right">Min</TableHead>
-                    <TableHead className="text-right">Faulty</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {shownCategories.map((c) => (
-                    <TableRow
-                      key={c.category_id}
-                      className={cn(c.below_min && 'bg-red-50 dark:bg-red-950/40')}
-                    >
-                      <TableCell>
-                        <Link
-                          className="underline-offset-4 hover:underline"
-                          to={`/assets?category=${c.category_id}`}
-                        >
-                          {c.category}
-                        </Link>
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">{c.in_use}</TableCell>
-                      <TableCell
-                        className={cn(
-                          'text-right tabular-nums',
-                          c.below_min && 'font-semibold text-red-700 dark:text-red-400',
-                        )}
-                      >
-                        <Link
-                          className="underline-offset-4 hover:underline"
-                          to={`/assets?category=${c.category_id}&status=spare`}
-                        >
-                          {c.spare}
-                        </Link>
-                        {c.below_min && <span className="sr-only"> (below minimum)</span>}
-                      </TableCell>
-                      <TableCell className="text-right text-muted-foreground tabular-nums">
-                        {c.min_spares || ''}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {(c.faulty ?? 0) + (c.under_repair ?? 0) || ''}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-            <p className="mt-2 text-xs text-muted-foreground">
-              Red when the Spare count is below the minimum set in Settings.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Assets by department</CardTitle>
-            <Link to="/assets?group=department" className="text-sm text-primary hover:underline">
-              Open grouped list
-            </Link>
-          </CardHeader>
-          <CardContent>
-            {grid.departments.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No active assets yet.</p>
-            ) : (
-              <ul className="divide-y text-sm">
-                {grid.departments.map((d) => {
-                  const counts = grid.categories
-                    .map((c) => ({ c, n: grid.cell(d, c) }))
-                    .filter((x) => x.n > 0)
-                  const total = counts.reduce((sum, x) => sum + x.n, 0)
-                  return (
-                    <li key={d}>
-                      <Link
-                        to={`/assets?department=${grid.idOf(d) ?? 'common'}`}
-                        className="flex items-center gap-3 py-2 hover:bg-accent/50"
-                      >
-                        <span className="w-24 shrink-0 font-medium">{d}</span>
-                        <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                          {counts.map((x) => `${x.n} ${x.c}`).join(' · ')}
-                        </span>
-                        <span className="font-semibold tabular-nums">{total}</span>
-                        <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
-                      </Link>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      <section className="space-y-3">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-lg font-semibold">By department</h2>
+          <Link to="/assets?group=department" className="text-sm text-primary hover:underline">
+            Grouped list
+          </Link>
+        </div>
+        {grid.departments.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No assets are with a department yet.</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {grid.departments.map((d) => {
+              const counts = grid.categories
+                .map((name) => ({
+                  name,
+                  n: grid.cell(d, name),
+                  prefix: cards.find((c) => c.name === name)?.prefix ?? '',
+                }))
+                .filter((x) => x.n > 0)
+              const total = counts.reduce((sum, x) => sum + x.n, 0)
+              return (
+                <Link
+                  key={d}
+                  to={`/assets?department=${grid.idOf(d)}`}
+                  className="rounded-xl border bg-card p-4 transition-colors hover:bg-accent"
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-lg font-semibold">{d}</span>
+                    <span className="text-2xl font-bold tabular-nums">{total}</span>
+                  </div>
+                  <ul className="mt-2 space-y-1">
+                    {counts.map((x) => {
+                      return (
+                        <li key={x.name} className="flex items-center gap-2 text-sm">
+                          <CategoryIcon
+                            prefix={x.prefix}
+                            className="size-4 text-muted-foreground"
+                          />
+                          <span className="flex-1">{x.name}</span>
+                          <span className="font-semibold tabular-nums">{x.n}</span>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </Link>
+              )
+            })}
+          </div>
+        )}
+      </section>
 
       <DuePanel detailsRef={dueRef} due={data.due} windowDays={data.windowDays} />
     </div>

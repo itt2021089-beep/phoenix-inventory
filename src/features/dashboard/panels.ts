@@ -122,21 +122,53 @@ export function attentionItems(d: AttentionInput): AttentionItem[] {
   return items.sort((a, b) => (a.tone === b.tone ? 0 : a.tone === 'danger' ? -1 : 1))
 }
 
-type CategoryCounts = Pick<
+export type CategoryRow = Pick<
   Tables<'v_category_summary'>,
-  'category' | 'in_use' | 'spare' | 'faulty' | 'under_repair'
+  | 'category_id'
+  | 'category'
+  | 'tag_prefix'
+  | 'in_use'
+  | 'spare'
+  | 'faulty'
+  | 'under_repair'
+  | 'lost_stolen'
+  | 'active_total'
+  | 'min_spares'
+  | 'below_min'
 >
 
+export type EquipmentCard = {
+  id: number
+  name: string
+  prefix: string
+  inUse: number
+  spare: number
+  /** Faulty plus Under Repair. */
+  repair: number
+  lost: number
+  total: number
+  minSpares: number
+  belowMin: boolean
+}
+
 /**
- * What a count tile is made of, by category, largest first: "In Use 32" alone reads like 32
- * laptops, so the tile also says Laptop 17 · Headset 15. Categories with none are left out.
+ * One card per category on Home, biggest first, so Laptop and Headset lead. A category shows
+ * when it has active assets, or a minimum (so an empty spare shelf is still visible).
  */
-export function tileBreakdown(
-  categories: CategoryCounts[],
-  count: (c: CategoryCounts) => number,
-): { name: string; n: number }[] {
-  return categories
-    .map((c) => ({ name: c.category ?? '', n: count(c) }))
-    .filter((x) => x.n > 0)
-    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))
+export function equipmentCards(rows: CategoryRow[]): EquipmentCard[] {
+  return rows
+    .filter((c) => (c.active_total ?? 0) > 0 || (c.min_spares ?? 0) > 0)
+    .map((c) => ({
+      id: c.category_id ?? 0,
+      name: c.category ?? '',
+      prefix: c.tag_prefix ?? '',
+      inUse: c.in_use ?? 0,
+      spare: c.spare ?? 0,
+      repair: (c.faulty ?? 0) + (c.under_repair ?? 0),
+      lost: c.lost_stolen ?? 0,
+      total: c.active_total ?? 0,
+      minSpares: c.min_spares ?? 0,
+      belowMin: c.below_min ?? false,
+    }))
+    .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))
 }

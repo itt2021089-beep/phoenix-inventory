@@ -5,8 +5,8 @@ import {
   attentionItems,
   type DueRow,
   dueLabel,
+  equipmentCards,
   sortDue,
-  tileBreakdown,
 } from './panels'
 
 describe('dueLabel', () => {
@@ -98,20 +98,52 @@ describe('attentionItems', () => {
   })
 })
 
-describe('tileBreakdown', () => {
-  const cats = [
-    { category: 'Headset', in_use: 15, spare: 10, faulty: 0, under_repair: 0 },
-    { category: 'Laptop', in_use: 17, spare: 5, faulty: 0, under_repair: 1 },
-    { category: 'Monitor', in_use: 0, spare: 0, faulty: 0, under_repair: 0 },
-  ]
+describe('equipmentCards', () => {
+  const row = (over: Record<string, unknown>) => ({
+    category_id: 1,
+    category: 'X',
+    tag_prefix: 'XXX',
+    in_use: 0,
+    spare: 0,
+    faulty: 0,
+    under_repair: 0,
+    lost_stolen: 0,
+    active_total: 0,
+    min_spares: 0,
+    below_min: false,
+    ...over,
+  })
 
-  it('splits a tile by category, largest first, leaving out categories with none', () => {
-    expect(tileBreakdown(cats, (c) => c.in_use ?? 0)).toEqual([
-      { name: 'Laptop', n: 17 },
-      { name: 'Headset', n: 15 },
+  it('puts the biggest categories first and adds faulty and under repair together', () => {
+    const cards = equipmentCards([
+      row({
+        category_id: 4,
+        category: 'Headset',
+        tag_prefix: 'HST',
+        in_use: 15,
+        spare: 10,
+        active_total: 25,
+      }),
+      row({
+        category_id: 1,
+        category: 'Laptop',
+        tag_prefix: 'LAP',
+        in_use: 17,
+        spare: 5,
+        faulty: 1,
+        under_repair: 1,
+        active_total: 24,
+      }),
     ])
-    expect(tileBreakdown(cats, (c) => (c.faulty ?? 0) + (c.under_repair ?? 0))).toEqual([
-      { name: 'Laptop', n: 1 },
+    expect(cards.map((c) => c.name)).toEqual(['Headset', 'Laptop'])
+    expect(cards[1]).toMatchObject({ inUse: 17, spare: 5, repair: 2, prefix: 'LAP' })
+  })
+
+  it('leaves out empty categories unless they have a minimum to warn about', () => {
+    const cards = equipmentCards([
+      row({ category_id: 3, category: 'Monitor' }),
+      row({ category_id: 5, category: 'Webcam', min_spares: 2, below_min: true }),
     ])
+    expect(cards.map((c) => [c.name, c.belowMin])).toEqual([['Webcam', true]])
   })
 })
