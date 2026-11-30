@@ -146,6 +146,7 @@ export type EquipmentCard = {
   /** Faulty plus Under Repair. */
   repair: number
   lost: number
+  /** What the company has: in use, spare and at repair. Lost / stolen is not counted. */
   total: number
   minSpares: number
   belowMin: boolean
@@ -158,17 +159,22 @@ export type EquipmentCard = {
 export function equipmentCards(rows: CategoryRow[]): EquipmentCard[] {
   return rows
     .filter((c) => (c.active_total ?? 0) > 0 || (c.min_spares ?? 0) > 0)
-    .map((c) => ({
-      id: c.category_id ?? 0,
-      name: c.category ?? '',
-      prefix: c.tag_prefix ?? '',
-      inUse: c.in_use ?? 0,
-      spare: c.spare ?? 0,
-      repair: (c.faulty ?? 0) + (c.under_repair ?? 0),
-      lost: c.lost_stolen ?? 0,
-      total: c.active_total ?? 0,
-      minSpares: c.min_spares ?? 0,
-      belowMin: c.below_min ?? false,
-    }))
+    .map((c) => {
+      const inUse = c.in_use ?? 0
+      const spare = c.spare ?? 0
+      const repair = (c.faulty ?? 0) + (c.under_repair ?? 0)
+      return {
+        id: c.category_id ?? 0,
+        name: c.category ?? '',
+        prefix: c.tag_prefix ?? '',
+        inUse,
+        spare,
+        repair,
+        lost: c.lost_stolen ?? 0,
+        total: inUse + spare + repair,
+        minSpares: c.min_spares ?? 0,
+        belowMin: c.below_min ?? false,
+      }
+    })
     .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))
 }

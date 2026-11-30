@@ -139,6 +139,20 @@ describe('equipmentCards', () => {
     expect(cards[1]).toMatchObject({ inUse: 17, spare: 5, repair: 2, prefix: 'LAP' })
   })
 
+  it('totals what the company has: in use, spare and at repair, but not lost / stolen', () => {
+    const [laptop] = equipmentCards([
+      row({
+        category: 'Laptop',
+        in_use: 17,
+        spare: 5,
+        under_repair: 1,
+        lost_stolen: 1,
+        active_total: 24,
+      }),
+    ])
+    expect(laptop).toMatchObject({ total: 23, inUse: 17, spare: 5, repair: 1, lost: 1 })
+  })
+
   it('leaves out empty categories unless they have a minimum to warn about', () => {
     const cards = equipmentCards([
       row({ category_id: 3, category: 'Monitor' }),
