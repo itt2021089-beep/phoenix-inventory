@@ -45,11 +45,14 @@ function Count({
   n,
   to,
   className,
+  note,
 }: {
   label: string
   n: number
   to: string
   className: string
+  /** A small line under the label, e.g. "5 ready · 1 at repair". */
+  note?: string
 }) {
   return (
     <Link
@@ -66,6 +69,7 @@ function Count({
         {n}
       </span>
       <span className="mt-1 text-sm font-semibold">{label}</span>
+      {note && <span className="text-xs text-muted-foreground">{note}</span>}
     </Link>
   )
 }
@@ -76,9 +80,8 @@ function EquipmentCardView({ c }: { c: EquipmentCard }) {
   // The bar splits everything active in this category the same way as the numbers.
   const segments = [
     { n: c.inUse, cls: 'bg-blue-600 dark:bg-blue-500', label: 'In use' },
-    { n: c.spare, cls: 'bg-emerald-500', label: 'Spare' },
-    { n: c.repair, cls: 'bg-amber-500', label: 'Repair' },
-    { n: c.lost, cls: 'bg-red-500', label: 'Lost / stolen' },
+    { n: c.spare, cls: 'bg-emerald-500', label: 'Spare, ready' },
+    { n: c.repair, cls: 'bg-amber-500', label: 'Spare, at repair' },
   ].filter((x) => x.n > 0)
   const barTotal = segments.reduce((sum, x) => sum + x.n, 0)
 
@@ -94,7 +97,6 @@ function EquipmentCardView({ c }: { c: EquipmentCard }) {
               {c.name}
             </Link>
           </CardTitle>
-          <p className="text-sm text-muted-foreground">{c.total} in total</p>
         </div>
         {c.belowMin && (
           <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-800 dark:bg-red-950 dark:text-red-300">
@@ -104,23 +106,20 @@ function EquipmentCardView({ c }: { c: EquipmentCard }) {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex divide-x">
+          <Count label="Total" n={c.total} to={list} className="text-foreground" />
           <Count
             label="In use"
             n={c.inUse}
             to={`${list}&status=in_use`}
             className="text-blue-700 dark:text-blue-400"
           />
+          {/* Spare counts the ones at repair too: they are not with anyone, and come back. */}
           <Count
             label="Spare"
-            n={c.spare}
+            n={c.spare + c.repair}
             to={`${list}&status=spare`}
             className="text-emerald-600 dark:text-emerald-400"
-          />
-          <Count
-            label="Repair"
-            n={c.repair}
-            to={`${list}&status=needs_repair`}
-            className="text-amber-600 dark:text-amber-400"
+            note={c.repair > 0 ? `${c.spare} ready · ${c.repair} at repair` : undefined}
           />
         </div>
         {barTotal > 0 && (
@@ -138,12 +137,20 @@ function EquipmentCardView({ c }: { c: EquipmentCard }) {
             ))}
           </div>
         )}
+        {c.repair > 0 && (
+          <Link
+            to={`${list}&status=needs_repair`}
+            className="block text-sm font-medium text-amber-700 hover:underline dark:text-amber-400"
+          >
+            {c.repair} at repair
+          </Link>
+        )}
         {c.lost > 0 && (
           <Link
             to={`${list}&status=lost_stolen`}
             className="block text-sm font-medium text-red-700 hover:underline dark:text-red-400"
           >
-            {c.lost} lost / stolen
+            {c.lost} lost / stolen (not counted in the total)
           </Link>
         )}
       </CardContent>
@@ -153,7 +160,7 @@ function EquipmentCardView({ c }: { c: EquipmentCard }) {
 
 /**
  * Home: the shortcuts Sahan uses most, then one list of what needs doing, then each category
- * (in use, spare, repair) and each department.
+ * (total, in use, spare: the spare count includes any at repair) and each department.
  * The full reminder list is folded away at the bottom; the list at the top groups it.
  */
 export function DashboardPage() {
