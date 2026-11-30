@@ -43,6 +43,7 @@ function Stat({
   to,
   tone,
   parts = [],
+  big = false,
 }: {
   label: string
   value: number
@@ -50,39 +51,50 @@ function Stat({
   tone?: 'warn'
   /** The same count by category, so "32" isn't read as 32 laptops. */
   parts?: { name: string; n: number }[]
+  /** In Use and Spare: the numbers that matter most, shown large. */
+  big?: boolean
 }) {
+  const warn = tone === 'warn' && value > 0
   return (
     <Link
       to={to}
       className={cn(
-        'rounded-lg border bg-card px-4 py-3 transition-colors hover:bg-accent',
-        tone === 'warn' && value > 0 && 'border-red-300 dark:border-red-900',
+        'flex flex-col rounded-lg border bg-card text-center transition-colors hover:bg-accent',
+        big ? 'px-5 py-4' : 'px-4 py-3',
+        warn && 'border-red-300 dark:border-red-900',
       )}
     >
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className={cn('font-semibold', big ? 'text-lg' : 'text-sm text-muted-foreground')}>
+        {label}
+      </p>
       <p
         className={cn(
-          'text-2xl font-semibold tabular-nums',
-          tone === 'warn' && value > 0 && 'text-red-700 dark:text-red-400',
+          'font-bold tabular-nums',
+          big ? 'text-5xl' : 'text-3xl',
+          warn && 'text-red-700 dark:text-red-400',
         )}
       >
         {value}
       </p>
       {parts.length > 0 && (
-        <ul className="mt-2 space-y-1.5 border-t pt-2">
+        <ul className={cn('mt-3 space-y-2 border-t pt-3 text-left', big && 'sm:px-4')}>
           {parts.map((p) => (
             <li key={p.name}>
-              <div className="flex items-baseline justify-between gap-2 text-sm">
-                <span className="truncate">{p.name}</span>
-                <span className="font-semibold tabular-nums">{p.n}</span>
+              <div
+                className={cn(
+                  'flex items-baseline justify-between gap-2',
+                  big ? 'text-base' : 'text-sm',
+                )}
+              >
+                <span className="truncate font-medium">{p.name}</span>
+                <span className="font-bold tabular-nums">{p.n}</span>
               </div>
               {/* Each category's share of the tile's total. */}
-              <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-muted">
+              <div
+                className={cn('mt-1 overflow-hidden rounded-full bg-muted', big ? 'h-2.5' : 'h-2')}
+              >
                 <div
-                  className={cn(
-                    'h-full rounded-full',
-                    tone === 'warn' ? 'bg-red-500' : 'bg-primary',
-                  )}
+                  className={cn('h-full rounded-full', warn ? 'bg-red-500' : 'bg-primary')}
                   style={{ width: `${value > 0 ? Math.round((p.n / value) * 100) : 0}%` }}
                 />
               </div>
@@ -160,19 +172,24 @@ export function DashboardPage() {
 
       <AttentionPanel items={attention} onOpenDue={openDue} />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Stat
+          big
           label="In Use"
           value={t?.in_use ?? 0}
           to="/assets?status=in_use"
           parts={tileBreakdown(data.categories, (c) => c.in_use ?? 0)}
         />
         <Stat
+          big
           label="Spare (ready to issue)"
           value={t?.spare_total ?? 0}
           to="/assets?status=spare"
           parts={tileBreakdown(data.categories, (c) => c.spare ?? 0)}
         />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat
           label="Faulty / Under Repair"
           value={t?.faulty_or_repair ?? 0}
