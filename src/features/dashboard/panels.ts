@@ -121,3 +121,22 @@ export function attentionItems(d: AttentionInput): AttentionItem[] {
   // Red first; otherwise keep the order above (a stable sort).
   return items.sort((a, b) => (a.tone === b.tone ? 0 : a.tone === 'danger' ? -1 : 1))
 }
+
+type CategoryCounts = Pick<
+  Tables<'v_category_summary'>,
+  'category' | 'in_use' | 'spare' | 'faulty' | 'under_repair'
+>
+
+/**
+ * What a count tile is made of, by category, largest first: "In Use 32" alone reads like 32
+ * laptops, so the tile also says Laptop 17 · Headset 15. Categories with none are left out.
+ */
+export function tileBreakdown(
+  categories: CategoryCounts[],
+  count: (c: CategoryCounts) => number,
+): { name: string; n: number }[] {
+  return categories
+    .map((c) => ({ name: c.category ?? '', n: count(c) }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))
+}

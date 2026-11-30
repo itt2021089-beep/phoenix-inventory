@@ -27,7 +27,14 @@ import { useAuth } from '@/features/auth/useAuth'
 import { formatDate, todayInColombo } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-import { type AttentionItem, attentionItems, type DueRow, dueLabel, sortDue } from './panels'
+import {
+  type AttentionItem,
+  attentionItems,
+  type DueRow,
+  dueLabel,
+  sortDue,
+  tileBreakdown,
+} from './panels'
 import { departmentGrid, useDashboard } from './useDashboard'
 
 function Stat({
@@ -35,11 +42,14 @@ function Stat({
   value,
   to,
   tone,
+  parts = [],
 }: {
   label: string
   value: number
   to: string
   tone?: 'warn'
+  /** The same count by category, so "32" isn't read as 32 laptops. */
+  parts?: { name: string; n: number }[]
 }) {
   return (
     <Link
@@ -58,6 +68,11 @@ function Stat({
       >
         {value}
       </p>
+      {parts.length > 0 && (
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          {parts.map((p) => `${p.name} ${p.n}`).join(' · ')}
+        </p>
+      )}
     </Link>
   )
 }
@@ -129,17 +144,24 @@ export function DashboardPage() {
       <AttentionPanel items={attention} onOpenDue={openDue} />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <Stat label="In Use" value={t?.in_use ?? 0} to="/assets?status=in_use" />
+        <Stat
+          label="In Use"
+          value={t?.in_use ?? 0}
+          to="/assets?status=in_use"
+          parts={tileBreakdown(data.categories, (c) => c.in_use ?? 0)}
+        />
         <Stat
           label="Spare (ready to issue)"
           value={t?.spare_total ?? 0}
           to="/assets?status=spare"
+          parts={tileBreakdown(data.categories, (c) => c.spare ?? 0)}
         />
         <Stat
           label="Faulty / Under Repair"
           value={t?.faulty_or_repair ?? 0}
           to="/assets?status=needs_repair"
           tone="warn"
+          parts={tileBreakdown(data.categories, (c) => (c.faulty ?? 0) + (c.under_repair ?? 0))}
         />
         <Stat
           label="Lost / Stolen"

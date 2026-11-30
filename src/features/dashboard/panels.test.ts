@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { type AttentionInput, attentionItems, type DueRow, dueLabel, sortDue } from './panels'
+import {
+  type AttentionInput,
+  attentionItems,
+  type DueRow,
+  dueLabel,
+  sortDue,
+  tileBreakdown,
+} from './panels'
 
 describe('dueLabel', () => {
   it('says what is coming, in words', () => {
@@ -88,5 +95,23 @@ describe('attentionItems', () => {
       ['warn', 'Optical mouse: 6 left, reorder at 10'],
     ])
     expect(items[1].to).toBe('/assets?category=1&status=spare')
+  })
+})
+
+describe('tileBreakdown', () => {
+  const cats = [
+    { category: 'Headset', in_use: 15, spare: 10, faulty: 0, under_repair: 0 },
+    { category: 'Laptop', in_use: 17, spare: 5, faulty: 0, under_repair: 1 },
+    { category: 'Monitor', in_use: 0, spare: 0, faulty: 0, under_repair: 0 },
+  ]
+
+  it('splits a tile by category, largest first, leaving out categories with none', () => {
+    expect(tileBreakdown(cats, (c) => c.in_use ?? 0)).toEqual([
+      { name: 'Laptop', n: 17 },
+      { name: 'Headset', n: 15 },
+    ])
+    expect(tileBreakdown(cats, (c) => (c.faulty ?? 0) + (c.under_repair ?? 0))).toEqual([
+      { name: 'Laptop', n: 1 },
+    ])
   })
 })
