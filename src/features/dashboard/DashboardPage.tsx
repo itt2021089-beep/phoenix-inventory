@@ -128,7 +128,8 @@ export function DashboardPage() {
   const shownCategories = data.categories.filter(
     (c) => (c.active_total ?? 0) > 0 || (c.min_spares ?? 0) > 0,
   )
-  const grid = departmentGrid(data.departments)
+  // Shared items (no department) are left out here: a "Common" row read like a department.
+  const grid = departmentGrid(data.departments.filter((r) => r.department_id !== null))
   const attention = attentionItems(data)
   // A grouped reminder opens the folded list below and scrolls to it.
   const openDue = () => {
