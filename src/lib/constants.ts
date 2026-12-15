@@ -99,6 +99,11 @@ export const STOCK_MOVEMENT_TYPE_LABELS: Record<StockMovementType, string> = {
   written_off: 'Written off',
 }
 
+export const USER_FORM_TYPE_LABELS = {
+  onboarding: 'Onboarding',
+  offboarding: 'Offboarding',
+} as const
+
 /** Not Retired or Disposed. */
 export const ACTIVE_STATUSES: AssetStatus[] = [
   'in_use',

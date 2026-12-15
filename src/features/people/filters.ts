@@ -1,3 +1,4 @@
+import { accessSummary } from '@/features/access/userForm'
 import { formatDate } from '@/lib/format'
 
 import { heldCount, type PersonRow } from './api'
@@ -40,6 +41,7 @@ export const PEOPLE_COLUMNS = [
   'Joined',
   'Left',
   'Items Held',
+  'Access',
 ] as const
 
 export function peopleRow(p: PersonRow): (string | number)[] {
@@ -53,5 +55,6 @@ export function peopleRow(p: PersonRow): (string | number)[] {
     formatDate(p.joined_on),
     formatDate(p.left_on),
     heldCount(p),
+    accessSummary(p.access),
   ]
 }

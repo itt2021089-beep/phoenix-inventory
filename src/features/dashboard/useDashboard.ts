@@ -9,16 +9,18 @@ export function useDashboard() {
   return useQuery({
     queryKey: dashboardKeys.all,
     queryFn: async () => {
-      const [totals, categories, departments, due, faults, stock, settings] = await Promise.all([
-        supabase.from('v_dashboard').select('*').maybeSingle(),
-        supabase.from('v_category_summary').select('*').order('category'),
-        supabase.from('v_department_summary').select('*'),
-        supabase.from('v_due_soon').select('*').order('due_date'),
-        supabase.from('v_open_faults').select('*').order('age_days', { ascending: false }),
-        supabase.from('v_stock_levels').select('*').eq('needs_reorder', true).order('item_code'),
-        supabase.from('settings').select('key, value').in('key', ['reminder_window_days']),
-      ])
-      for (const r of [totals, categories, departments, due, faults, stock, settings])
+      const [totals, categories, departments, due, faults, stock, settings, leavers] =
+        await Promise.all([
+          supabase.from('v_dashboard').select('*').maybeSingle(),
+          supabase.from('v_category_summary').select('*').order('category'),
+          supabase.from('v_department_summary').select('*'),
+          supabase.from('v_due_soon').select('*').order('due_date'),
+          supabase.from('v_open_faults').select('*').order('age_days', { ascending: false }),
+          supabase.from('v_stock_levels').select('*').eq('needs_reorder', true).order('item_code'),
+          supabase.from('settings').select('key, value').in('key', ['reminder_window_days']),
+          supabase.from('v_access_after_leaving').select('*').order('full_name'),
+        ])
+      for (const r of [totals, categories, departments, due, faults, stock, settings, leavers])
         if (r.error) throw r.error
       const setting = (key: string, fallback: number) => {
         const v = settings.data?.find((s) => s.key === key)?.value
@@ -27,6 +29,7 @@ export function useDashboard() {
       return {
         due: (due.data ?? []) as Tables<'v_due_soon'>[],
         openFaults: (faults.data ?? []) as Tables<'v_open_faults'>[],
+        leftWithAccess: (leavers.data ?? []) as Tables<'v_access_after_leaving'>[],
         stockToReorder: (stock.data ?? []) as Tables<'v_stock_levels'>[],
         windowDays: setting('reminder_window_days', 30),
         totals: totals.data as Tables<'v_dashboard'> | null,

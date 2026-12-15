@@ -92,7 +92,7 @@ npm run backup                             # encrypted dump, needs SUPABASE_DB_U
 - **Departments:** only HR, Sales, Retention, Travel, IT. Shared areas such as the CEO room have no
   department and show as "Common".
 - **Display numbers:** `CHG-0001` (change log), `FLT-0001` (fault), `HO-0001` (handover form),
-  `SRV-0001` (service job), `CON-001` (consumable).
+  `SRV-0001` (service job), `CON-001` (consumable), `UOF-0001` (onboarding / offboarding form).
 - **Codes vs labels:** the database stores codes (`in_use`, `lost_stolen`, ...). They map to the
   labels above in one place, `src/lib/constants.ts`. Excel import and export use the labels.
 - **NID:** staff are identified by their National ID (NIC) number. There are no employee IDs.
@@ -148,6 +148,14 @@ npm run backup                             # encrypted dump, needs SUPABASE_DB_U
 12. **Handover form:** issue, return and transfer can produce the printable company handover form
     (layout in `docs/BUILD_PLAN.md`). Its `HO-` number is stored on the related Change Log rows, so
     nobody has to copy it across by hand.
+
+13. **Onboarding and offboarding** (Sahan, 15/12/2026; replaces the Word request form):
+   - Add person also records their access (Email, CRM, VoIP; the list is in Settings → Access
+     types) and makes a `UOF-` form with who requested and who approved it.
+   - Offboard is one SQL function: everything back, access revoked, marked Left, form made.
+   - Access is never deleted: revoking dates it. Someone who left with access still on shows in
+     red on Home.
+   - **Never store a password**, in access details or notes: viewers can read them.
 
 ## Security and privacy (non-negotiable)
 

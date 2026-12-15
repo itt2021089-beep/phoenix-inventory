@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router'
 import { z } from 'zod'
@@ -10,11 +10,16 @@ import { PageHeader } from '@/components/PageHeader'
 import { QueryState } from '@/components/QueryState'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
-import { activeOr, useDepartments } from '@/features/lookups/useLookups'
+import { useOnboard } from '@/features/access/api'
+import { AccessTicks } from '@/features/access/AccessTicks'
+import { RequestFields } from '@/features/access/RequestFields'
+import { useRequestDraft } from '@/features/access/useRequestDraft'
+import { type AccessDraft, accessItems } from '@/features/access/userForm'
+import { activeOr, useAccessTypes, useDepartments } from '@/features/lookups/useLookups'
 import { errorMessage } from '@/lib/errors'
 import { todayInColombo } from '@/lib/format'
 import { tidyName } from '@/lib/names'
@@ -64,6 +69,11 @@ export function PersonFormPage() {
   })
   // Where to go after saving a new person: their page, or straight to issuing their devices.
   const after = useRef<'page' | 'issue'>('page')
+  const accessTypes = useAccessTypes()
+  const onboard = useOnboard()
+  const [access, setAccess] = useState<AccessDraft>({})
+  const [makeForm, setMakeForm] = useState(true)
+  const [request, setRequest] = useRequestDraft()
   const { errors, isDirty } = formState
   const typedNid = useWatch({ control, name: 'nid' })
   const normalized = normalizeNid(typedNid ?? '')
@@ -94,19 +104,22 @@ export function PersonFormPage() {
         notes: orNull(v.notes),
       }
       if (isNew) {
-        const { data, error } = await supabase.from('employees').insert(row).select('id').single()
-        if (error) throw error
-        return data.id
+        const made = await onboard.mutateAsync({
+          person: row,
+          access: accessItems(access),
+          form: makeForm ? request : null,
+        })
+        return { id: made.employee_id, formNo: made.form_no }
       }
       const { error } = await supabase.from('employees').update(row).eq('id', id!)
       if (error) throw error
-      return id!
+      return { id: id!, formNo: null }
     },
-    onSuccess: (savedId) => {
+    onSuccess: ({ id: savedId, formNo }) => {
       void qc.invalidateQueries({ queryKey: peopleKeys.all })
       navigate(
         isNew && after.current === 'issue'
-          ? `/issue?employee=${savedId}&joiner=1`
+          ? `/issue?employee=${savedId}&joiner=1${formNo ? `&form=${formNo}` : ''}`
           : `/people/${savedId}`,
       )
     },
@@ -169,6 +182,39 @@ export function PersonFormPage() {
             </Field>
           </CardContent>
         </Card>
+        {isNew && (
+          <>
+            <Card>
+              <CardHeader>
+                <CardTitle>Access to give them</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <AccessTicks
+                  types={activeOr(accessTypes.data)}
+                  value={access}
+                  onChange={setAccess}
+                />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Request and approval</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-4">
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="size-4"
+                    checked={makeForm}
+                    onChange={(e) => setMakeForm(e.target.checked)}
+                  />
+                  Make an onboarding form (UOF number)
+                </label>
+                {makeForm && <RequestFields value={request} onChange={setRequest} />}
+              </CardContent>
+            </Card>
+          </>
+        )}
         {save.error && (
           <Alert variant="destructive">
             <AlertDescription>{errorMessage(save.error)}</AlertDescription>

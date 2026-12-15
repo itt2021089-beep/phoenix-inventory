@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
+import type { AccessRow } from '@/features/access/userForm'
 import { supabase } from '@/lib/supabase'
 
 export const peopleKeys = {
@@ -22,13 +23,17 @@ export type PersonRow = {
   notes: string | null
   department: { name: string } | null
   held: { count: number }[]
+  /** Access they have and had (revoked_on set). */
+  access: AccessRow[]
 }
 
 const PERSON_SELECT = `
   id, full_name, nid, department_id, designation, contact_no, status,
   joined_on, left_on, notes,
   department:departments!employees_department_id_fkey ( name ),
-  held:assets!assets_assigned_employee_id_fkey ( count )
+  held:assets!assets_assigned_employee_id_fkey ( count ),
+  access:employee_access!employee_access_employee_id_fkey ( id, access_type_id, details, granted_on,
+    revoked_on, access_types ( name ) )
 `
 
 export const heldCount = (p: PersonRow) => p.held?.[0]?.count ?? 0

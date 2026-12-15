@@ -30,6 +30,11 @@ The left menu (on a phone: the bar at the bottom, and **More** for the rest) is 
 3. Click **Print or save as PDF** and print on A4.
 4. IT ticks the items off as they come in, and the person signs. The original goes to IT, the copy to HR. Sahan then marks the person as Left in the system.
 
+## Access and the onboarding / offboarding form
+- A person's page has an **Access** card: the systems they can use (Email, CRM, VoIP) with the address, username or extension. Passwords are never kept here.
+- The onboarding and offboarding forms are on the same card. Click one to open it, then **Print or save as PDF**.
+- If Home says someone "has left but still has access", IT still has a login to switch off.
+
 ## What you will not see
 - Buttons like Issue, Return, Add, Edit, Log a fault or More actions. They are for IT only.
 - Importing from Excel, which is IT-only.

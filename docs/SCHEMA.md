@@ -32,6 +32,7 @@ to extend. The labels shown to users live in `src/lib/constants.ts`.
 | location_kind | `room` · `desk` · `store` · `other` |
 | employee_status | `active` · `left` |
 | user_role | `admin` · `viewer` |
+| user_form_type | `onboarding` Onboarding (New Hire) · `offboarding` Offboarding (Employee Exit) |
 | handover_purpose | `issue` · `return` · `transfer` |
 | service_job_type | `cleaning` · `repair` · `service` · `inspection` · `installation` |
 | vendor_kind | `supplier` · `service` · `both` |
@@ -222,6 +223,50 @@ signed_copy_path  text                    -- photo/scan of the signed paper copy
 created_at, created_by
 ```
 
+### access_types (migration `onboarding_offboarding`, 15/12/2026)
+```
+id          smallint identity PK
+name        text not null unique   -- Email, CRM (uTip), VoIP (Square Talk), VoIP (Coperato), Other
+is_active   boolean not null default true
+```
+Edited in Settings → Access types.
+
+### user_forms (the onboarding / offboarding form)
+```
+id             bigint identity PK
+form_no        text not null unique default 'UOF-' || lpad(nextval('user_form_no_seq')::text, 4, '0')
+form_type      text not null                -- user_form_type
+employee_id    uuid FK employees not null
+form_date      date not null default today (Colombo)  -- start date / last working day
+requested_by   text                         -- names, not links: the boss is not an employee row
+requested_on   date
+approved_by    text
+approved_on    date
+it_notes       text                         -- never passwords: viewers can read this
+notes          text
+audit cols
+```
+Created only by `onboard_employee` / `offboard_employee`. The admin may later change only the
+requested, approved and notes columns (column grants). The equipment printed on it is not stored:
+it comes from the Change Log rows around it (issued in the 14 days from an onboarding form,
+returned in the 14 days up to an offboarding one; `src/features/access/userForm.ts`).
+
+### employee_access (who has, or had, which access)
+```
+id              bigint identity PK
+employee_id     uuid FK employees not null
+access_type_id  smallint FK access_types not null
+details         text          -- address, username or extension. NEVER a password
+granted_on      date          -- null = not known (they had it before this table existed)
+revoked_on      date          -- null = still active; check: not before granted_on
+grant_form_id   bigint FK user_forms
+revoke_form_id  bigint FK user_forms
+audit cols
+unique (employee_id, access_type_id) where revoked_on is null
+```
+Written only by the functions. Never deleted: revoking sets `revoked_on`, giving it again is a new
+row.
+
 ### change_log (append-only)
 ```
 id                   bigint identity PK
@@ -355,7 +400,8 @@ new_data    jsonb
 user_id     uuid default auth.uid()
 at          timestamptz not null default now()
 trigger on: employees, assets, asset_accessories, categories, accessory_types, vendors,
-            fault_log, service_jobs, service_lines, stock_items, profiles, settings
+            fault_log, service_jobs, service_lines, stock_items, profiles, settings,
+            access_types, employee_access, user_forms
 ```
 
 ## RPC functions
@@ -402,6 +448,10 @@ in SQL carry a `p_` prefix (`p_employee_id`, `p_items`, ...), which is what the 
 | `set_asset_accessories(asset_id, accessory_type_ids smallint[])` | Corrects which accessories are with an active asset. **No stock moves** (a correction, not a hand-over; Stock → Adjust fixes a count). Writes an `accessories_changed` row only when something changed. |
 | `send_for_repair(asset_id, fault_id, vendor_id, date, reason)` / `back_from_repair(asset_id, condition, next_status, date, reason)` | Send: Faulty or Spare → Under Repair (In Use, or anything someone still holds, is refused: return it first, as Faulty), writes `sent_for_repair` with the vendor name in `to_text`, and the fault (if given) goes With Vendor. Back: Under Repair → Spare (fixed: With Vendor faults close on that date) or Faulty (not fixed: they reopen), writes `back_from_repair` with the vendor in `from_text`. Coming back Spare clears any holder (and their department), so an item that reached Under Repair with a holder before migration `audit_fixes` comes back cleanly. |
 | `retire_asset(asset_id, reason)` / `dispose_asset(asset_id, reason)` | A reason is required. Clears the person and writes the change row. Retire works from any active status; Dispose from anything but Disposed. |
+| `onboard_employee(person jsonb, access jsonb, form jsonb)` | Adds the person, grants each `[{access_type_id, details}]` from their start date, and makes the onboarding form (`form` null = no form). One transaction. Returns `{employee_id, form_no}`. |
+| `grant_access(rows jsonb)` | `[{employee_id, access_type_id, details, granted_on?}]`, one or many people. Refused for someone who has left, or who already has that access. |
+| `revoke_access(access_id, date)` / `set_access_details(access_id, details)` | Revoke: not in the future, default today. Details: fixes a typing mistake on active access; the audit log keeps the old value. |
+| `offboard_employee(employee_id, last_day, items jsonb, access_ids bigint[], return jsonb, form jsonb)` | Calls `return_assets` for `items` (which must cover everything they hold), revokes the listed access, marks the person Left and makes the offboarding form, all in one transaction. Access left out stays active and shows in `v_access_after_leaving`. A future last day is refused. Returns `{form_no, handover_form_no}`. |
 | `record_service_job(header jsonb, lines jsonb)` | `header` is `{vendor_id, job_type, service_date, invoice_no, invoice_total, notes}`; `lines` is `[{asset_id, work_done, cost, next_due_date?, notes?, fault_id?}]`. Creates the job and its lines and fills `next_due_date`. A line's `fault_id` links that fault (which must be on the same asset) to the line, closes it on the job date and sets its cost to 0 (rule 7). Retired and Disposed assets are refused. Returns `job_no`. |
 | `get_public_asset(tag)` | **Public (anon and logged in).** Returns only `asset_tag, category, make, model` for an active asset, or no row (retired, disposed and unknown tags look the same). The tag is trimmed and upper-cased. |
 | `submit_fault_report(tag, reporter_name, description, photo_path)` | **Public (anon only):** a viewer writes nothing, so logged-in users are refused. Tidies the text (control characters out; a description keeps its line breaks) and checks it: name 1–80, description 5–1000. Refuses an unknown or retired tag. Rate limits, checked under one lock so two phones cannot slip past together: `report_rate_limit` QR reports per asset per hour, and `report_rate_limit_total` across all assets. An optional `photo_path` must be `reports/<uuid>.jpg`, must exist in the bucket, and must not belong to another fault; it is then recorded in `photos` (kind `report`). Inserts a fault with `source = 'qr'`; `holder_employee_id` is filled from the asset. Returns `fault_no`. Every refusal is a short plain sentence with no data in it; a bad input is SQLSTATE `22023` (HTTP 400) and a rate-limit refusal is `PT429` (HTTP 429). |
@@ -420,6 +470,7 @@ in SQL carry a `p_` prefix (`p_employee_id`, `p_items`, ...), which is what the 
 | `v_asset_costs` | Per asset: `repair_spend` (fault costs + service line costs, each counted once), `replacement_basis` (purchase_price, else the category's typical cost) with `basis_source`, `spend_pct`, `faults_last_12m` (counted over `repeat_fault_months`), `flag_spend`, `flag_faults`, `flagged` (active, and spend ≥ `repair_replace_pct` of the basis or ≥ `repeat_fault_count` faults), and `no_basis` (spend but nothing to measure it against, so it cannot be flagged on spend) |
 | `v_open_faults` | Faults not closed, with asset, holder, vendor and age in days |
 | `v_spend_monthly` | Repair and service spend per department per month, for the Reports page. A fault's cost is in the month it was closed (else reported); a service line's in its job's month; the department is the asset's now (none = Common); free work is left out. |
+| `v_access_after_leaving` | People who have left but still have active access, with the systems named. Home warns about each. |
 | `v_dashboard` | One row: open faults, faulty/under repair, lost/stolen, spare total, in-use-without-holder, categories below min spares, stock to reorder, items due soon. Phase 1 has `active_total`, `in_use`, `spare_total`, `faulty_or_repair`, `lost_stolen`, `in_use_without_holder` (no person **and** no location) and `categories_below_min`. Returns no row at all to a user with no profile. |
 
 ## Access matrix (RLS)
@@ -432,6 +483,7 @@ in SQL carry a `p_` prefix (`p_employee_id`, `p_items`, ...), which is what the 
 | asset movement columns | only through the RPCs | ❌ | ❌ |
 | delete | only unused lookup rows (location, vendor, accessory type) | ❌ | ❌ |
 | change_log, audit_log, handover_forms, asset_accessories | insert through the RPCs (audit_log: through its trigger); change_log, audit_log and handover_forms are never updated or deleted | ❌ | ❌ |
+| `employee_access`, `user_forms` | through the RPCs; `user_forms` request, approval and notes columns can be edited | ❌ | ❌ |
 | execute write RPCs | ✅ | ❌ (raises `not allowed`) | ❌ |
 | execute `get_public_asset`, `ping` | ✅ | ✅ | ✅ |
 | execute `submit_fault_report` | ❌ | ❌ | ✅ (rate-limited) |
@@ -481,4 +533,5 @@ which the API does not publish, so it is not an endpoint: anon may execute it on
 - **accessory_types:** Charger, Mouse (linked to stock item "Optical mouse"), Mouse pad, Bag,
   Keyboard.
 - **locations:** IT store (`store`). Everything else is created by the importer.
+- **access_types:** Email, CRM (uTip), VoIP (Square Talk), VoIP (Coperato), Other.
 - **settings:** the values listed under the settings table above.

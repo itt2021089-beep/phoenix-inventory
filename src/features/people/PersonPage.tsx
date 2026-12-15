@@ -1,16 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Pencil, Printer } from 'lucide-react'
-import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 
-import { Field } from '@/components/Field'
 import { PageHeader } from '@/components/PageHeader'
 import { QueryState } from '@/components/QueryState'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import {
   Table,
   TableBody,
@@ -19,11 +16,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { AccessCard } from '@/features/access/AccessCard'
 import { assetKeys } from '@/features/assets/api'
 import { useAuth } from '@/features/auth/useAuth'
+import { dashboardKeys } from '@/features/dashboard/useDashboard'
 import { CONDITION_LABELS, labelOf } from '@/lib/constants'
 import { errorMessage } from '@/lib/errors'
-import { formatDate, todayInColombo } from '@/lib/format'
+import { formatDate } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 
 import { peopleKeys, useHoldings, usePerson } from './api'
@@ -45,21 +44,19 @@ export function PersonPage() {
   const person = usePerson(id)
   const holdings = useHoldings(id)
   const qc = useQueryClient()
-  const [leaving, setLeaving] = useState(false)
-  const [leftOn, setLeftOn] = useState(todayInColombo())
 
-  const setStatus = useMutation({
-    mutationFn: async (left: boolean) => {
+  const reactivate = useMutation({
+    mutationFn: async () => {
       const { error } = await supabase
         .from('employees')
-        .update(left ? { status: 'left', left_on: leftOn } : { status: 'active', left_on: null })
+        .update({ status: 'active', left_on: null })
         .eq('id', id!)
       if (error) throw error
     },
     onSuccess: () => {
-      setLeaving(false)
       void qc.invalidateQueries({ queryKey: peopleKeys.all })
       void qc.invalidateQueries({ queryKey: assetKeys.all })
+      void qc.invalidateQueries({ queryKey: dashboardKeys.all })
     },
   })
 
@@ -132,15 +129,15 @@ export function PersonPage() {
             </>
           )}
           {!hasLeft && (
-            <Button variant="outline" onClick={() => setLeaving(true)}>
-              Mark as left
+            <Button variant="outline" asChild>
+              <Link to={`/people/${p.id}/offboard`}>Offboard (leaving)</Link>
             </Button>
           )}
           {hasLeft && (
             <Button
               variant="outline"
-              disabled={setStatus.isPending}
-              onClick={() => setStatus.mutate(false)}
+              disabled={reactivate.isPending}
+              onClick={() => reactivate.mutate()}
             >
               Mark as active again
             </Button>
@@ -148,53 +145,10 @@ export function PersonPage() {
         </div>
       )}
 
-      {leaving && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Mark {p.full_name} as left</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-3">
-            {held.length > 0 ? (
-              <Alert variant="destructive">
-                <AlertDescription>
-                  <p>
-                    Still holds {held.length} item{held.length === 1 ? '' : 's'}:{' '}
-                    {held.map((h) => h.asset_tag).join(', ')}. Return or transfer them first.
-                  </p>
-                  <Link className="underline" to={`/return?employee=${p.id}&all=1`}>
-                    Return everything
-                  </Link>
-                </AlertDescription>
-              </Alert>
-            ) : (
-              <Field label="Left on" htmlFor="left_on">
-                <Input
-                  id="left_on"
-                  type="date"
-                  value={leftOn}
-                  onChange={(e) => setLeftOn(e.target.value)}
-                  className="max-w-48"
-                />
-              </Field>
-            )}
-            {setStatus.error && (
-              <Alert variant="destructive">
-                <AlertDescription>{errorMessage(setStatus.error)}</AlertDescription>
-              </Alert>
-            )}
-            <div className="flex gap-2">
-              <Button
-                disabled={held.length > 0 || !leftOn || setStatus.isPending}
-                onClick={() => setStatus.mutate(true)}
-              >
-                Mark as left
-              </Button>
-              <Button variant="outline" onClick={() => setLeaving(false)}>
-                Cancel
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+      {reactivate.error && (
+        <Alert variant="destructive">
+          <AlertDescription>{errorMessage(reactivate.error)}</AlertDescription>
+        </Alert>
       )}
 
       <Card>
@@ -261,6 +215,8 @@ export function PersonPage() {
           )}
         </CardContent>
       </Card>
+
+      <AccessCard key={p.id} person={p} isAdmin={isAdmin} />
     </div>
   )
 }

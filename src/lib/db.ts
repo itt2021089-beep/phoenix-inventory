@@ -44,6 +44,7 @@ export type Category = Tables<'categories'>
 export type Department = Tables<'departments'>
 export type Vendor = Tables<'vendors'>
 export type AccessoryType = Tables<'accessory_types'>
+export type AccessType = Tables<'access_types'>
 export type StockItem = Tables<'stock_items'>
 
 /** One field a category asks for on its assets (categories.custom_fields). */

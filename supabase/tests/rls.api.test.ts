@@ -164,6 +164,10 @@ const PHASE1_READABLE = [
   'handover_forms',
   'change_log',
   'audit_log',
+  'access_types',
+  'employee_access',
+  'user_forms',
+  'v_access_after_leaving',
   'v_category_summary',
   'v_department_summary',
   'v_employee_holdings',
@@ -185,6 +189,11 @@ const WRITE_ACTIONS: [string, Record<string, unknown>][] = [
   ['move_asset', { p_asset_id: NOWHERE, p_location_id: null, p_department_id: null }],
   ['retire_asset', { p_asset_id: NOWHERE, p_reason: 'rls test' }],
   ['dispose_asset', { p_asset_id: NOWHERE, p_reason: 'rls test' }],
+  ['onboard_employee', { p_person: {} }],
+  ['grant_access', { p_rows: [] }],
+  ['revoke_access', { p_access_id: 0 }],
+  ['set_access_details', { p_access_id: 0, p_details: 'rls test' }],
+  ['offboard_employee', { p_employee_id: NOWHERE }],
 ]
 
 describe('1. logged out: Phase 1', () => {

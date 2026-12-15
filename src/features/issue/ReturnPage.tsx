@@ -18,14 +18,11 @@ import {
   useHoldings,
   usePeople,
 } from '@/features/people/api'
-import { CONDITION_LABELS } from '@/lib/constants'
-import type { Condition } from '@/lib/db'
 import { errorMessage } from '@/lib/errors'
 import { todayInColombo } from '@/lib/format'
 
 import {
   missingSummary,
-  type NextStatus,
   overallReturnCondition,
   type ReturnCondition,
   type ReturnLine,
@@ -35,31 +32,15 @@ import {
 import { HandoverDone } from './HandoverDone'
 import { HandoverTabs } from './HandoverTabs'
 import { PersonPicker } from './PersonPicker'
+import { ReturnItemCard } from './ReturnItemCard'
+import { returnLineFor } from './returnLine'
 import { useReturn } from './useHandover'
 
-const NEXT_STATUS_LABELS: Record<NextStatus, string> = {
-  spare: 'Spare (ready to issue again)',
-  under_repair: 'Under Repair',
-  faulty: 'Faulty',
-}
 const RETURN_CONDITION_LABELS: Record<ReturnCondition, string> = {
   good: 'Good',
   damaged: 'Damaged',
   items_missing: 'Items missing',
 }
-
-/** A returned item starts as: same condition, every accessory back, Spare. */
-const lineFor = (h: {
-  id: string
-  condition: string
-  accessories: { accessory_type_id: number }[]
-}): ReturnLine => ({
-  assetId: h.id,
-  condition: h.condition as Condition,
-  accessories: Object.fromEntries(h.accessories.map((a) => [a.accessory_type_id, true])),
-  nextStatus: 'spare',
-  faultDescription: '',
-})
 
 export function ReturnPage() {
   const [params] = useSearchParams()
@@ -115,7 +96,7 @@ function ReturnForm({
   const [lines, setLines] = useState<ReturnLine[] | null>(
     unheld
       ? [
-          lineFor({
+          returnLineFor({
             id: unheld.id,
             condition: unheld.condition,
             accessories: unheld.asset_accessories,
@@ -123,7 +104,7 @@ function ReturnForm({
         ]
       : startAsset
         ? [
-            lineFor({
+            returnLineFor({
               id: startAsset.id,
               condition: startAsset.condition,
               accessories: startAsset.asset_accessories,
@@ -157,7 +138,8 @@ function ReturnForm({
       ]
     : (holdings.data ?? [])
   // "Return everything" (?all=1) ticks every item once their holdings arrive.
-  const picked: ReturnLine[] = lines ?? (tickAll && holdings.data ? holdings.data.map(lineFor) : [])
+  const picked: ReturnLine[] =
+    lines ?? (tickAll && holdings.data ? holdings.data.map(returnLineFor) : [])
   const byId = new Map(held.map((h) => [h.id, h]))
   const accessoryName = (id: number) =>
     held.flatMap((h) => h.accessories).find((a) => a.accessory_type_id === id)?.accessory_types
@@ -169,7 +151,7 @@ function ReturnForm({
   const setLine = (assetId: string, patch: Partial<ReturnLine>) =>
     setLines(picked.map((l) => (l.assetId === assetId ? { ...l, ...patch } : l)))
   const toggle = (h: Holding, on: boolean) =>
-    setLines(on ? [...picked, lineFor(h)] : picked.filter((l) => l.assetId !== h.id))
+    setLines(on ? [...picked, returnLineFor(h)] : picked.filter((l) => l.assetId !== h.id))
 
   function choosePerson(p: PersonRow | null) {
     setPerson(p)
@@ -258,7 +240,7 @@ function ReturnForm({
                     type="button"
                     size="sm"
                     variant="outline"
-                    onClick={() => setLines(held.map(lineFor))}
+                    onClick={() => setLines(held.map(returnLineFor))}
                   >
                     Tick all
                   </Button>
@@ -270,111 +252,13 @@ function ReturnForm({
               {held.map((h) => {
                 const l = picked.find((x) => x.assetId === h.id)
                 return (
-                  <div key={h.id} className="grid gap-3 rounded-lg border p-3">
-                    <label className="flex items-start gap-3">
-                      <input
-                        type="checkbox"
-                        className="mt-1 size-4"
-                        checked={!!l}
-                        disabled={!!unheld}
-                        onChange={(e) => toggle(h, e.target.checked)}
-                      />
-                      <span>
-                        <span className="font-mono font-medium">{h.asset_tag}</span>
-                        <span className="block text-sm text-muted-foreground">
-                          {[h.category?.name, h.make, h.model].filter(Boolean).join(' · ')}
-                        </span>
-                      </span>
-                    </label>
-                    {l && (
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label="Condition now" htmlFor={`rc-${h.id}`}>
-                          <NativeSelect
-                            id={`rc-${h.id}`}
-                            value={l.condition}
-                            onChange={(e) =>
-                              setLine(h.id, { condition: e.target.value as Condition })
-                            }
-                          >
-                            {Object.entries(CONDITION_LABELS).map(([v, label]) => (
-                              <option key={v} value={v}>
-                                {label}
-                              </option>
-                            ))}
-                          </NativeSelect>
-                        </Field>
-                        <Field label="Goes to" htmlFor={`ns-${h.id}`}>
-                          <NativeSelect
-                            id={`ns-${h.id}`}
-                            value={l.nextStatus}
-                            onChange={(e) =>
-                              setLine(h.id, { nextStatus: e.target.value as NextStatus })
-                            }
-                          >
-                            {Object.entries(NEXT_STATUS_LABELS).map(([v, label]) => (
-                              <option key={v} value={v}>
-                                {label}
-                              </option>
-                            ))}
-                          </NativeSelect>
-                        </Field>
-                        {h.accessories.length > 0 && (
-                          <fieldset className="sm:col-span-2">
-                            <legend className="mb-1 text-sm font-medium">Accessories</legend>
-                            <div className="grid gap-1">
-                              {h.accessories.map((a) => {
-                                const back = l.accessories[a.accessory_type_id] !== false
-                                return (
-                                  <div
-                                    key={a.accessory_type_id}
-                                    className="flex items-center gap-3 text-sm"
-                                  >
-                                    <span className="w-24">{a.accessory_types?.name}</span>
-                                    {(['returned', 'missing'] as const).map((choice) => (
-                                      <label key={choice} className="flex items-center gap-1">
-                                        <input
-                                          type="radio"
-                                          name={`acc-${h.id}-${a.accessory_type_id}`}
-                                          checked={choice === 'returned' ? back : !back}
-                                          onChange={() =>
-                                            setLine(h.id, {
-                                              accessories: {
-                                                ...l.accessories,
-                                                [a.accessory_type_id]: choice === 'returned',
-                                              },
-                                            })
-                                          }
-                                        />
-                                        {choice === 'returned' ? 'Returned' : 'Missing'}
-                                      </label>
-                                    ))}
-                                  </div>
-                                )
-                              })}
-                            </div>
-                          </fieldset>
-                        )}
-                        {l.nextStatus !== 'spare' && (
-                          <Field
-                            label="What's wrong"
-                            htmlFor={`fd-${h.id}`}
-                            className="sm:col-span-2"
-                            hint={
-                              l.faultDescription.trim()
-                                ? 'Opens a fault (FLT-) on this asset, with the person returning it as the reporter.'
-                                : 'Left blank, no fault is logged. Fill it in unless a fault is already open for this item.'
-                            }
-                          >
-                            <Input
-                              id={`fd-${h.id}`}
-                              value={l.faultDescription}
-                              onChange={(e) => setLine(h.id, { faultDescription: e.target.value })}
-                            />
-                          </Field>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                  <ReturnItemCard
+                    key={h.id}
+                    item={h}
+                    line={l}
+                    onToggle={unheld ? undefined : (on) => toggle(h, on)}
+                    onChange={(patch) => setLine(h.id, patch)}
+                  />
                 )
               })}
               {!unheld && holdings.data && held.length === 0 && (

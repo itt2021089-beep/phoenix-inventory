@@ -46,10 +46,27 @@ describe('attentionItems', () => {
     categories: [],
     stockToReorder: [],
     openFaults: [],
+    leftWithAccess: [],
   }
 
   it('is empty when nothing needs doing', () => {
     expect(attentionItems(empty)).toEqual([])
+  })
+
+  it('warns in red about someone who left with access still on', () => {
+    expect(
+      attentionItems({
+        ...empty,
+        leftWithAccess: [{ employee_id: 'e1', full_name: 'Test Leaver', systems: 'CRM, Email' }],
+      }),
+    ).toEqual([
+      {
+        key: 'access-e1',
+        tone: 'danger',
+        text: 'Test Leaver has left but still has access: CRM, Email',
+        to: '/people/e1',
+      },
+    ])
   })
 
   it('groups alike reminders into one line, and keeps a single one by its tag', () => {

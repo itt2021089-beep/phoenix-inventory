@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import type { AccessoryType, Category, Department, StockItem, Vendor } from '@/lib/db'
+import type { AccessoryType, AccessType, Category, Department, StockItem, Vendor } from '@/lib/db'
 import { supabase } from '@/lib/supabase'
 
 /**
@@ -13,6 +13,7 @@ export const lookupKeys = {
   departments: ['lookups', 'departments'] as const,
   vendors: ['lookups', 'vendors'] as const,
   accessoryTypes: ['lookups', 'accessory_types'] as const,
+  accessTypes: ['lookups', 'access_types'] as const,
   stockItems: ['lookups', 'stock_items'] as const,
 }
 
@@ -51,6 +52,14 @@ export const useAccessoryTypes = () =>
     queryKey: lookupKeys.accessoryTypes,
     staleTime: LONG,
     queryFn: () => rows<AccessoryType>(supabase.from('accessory_types').select('*').order('name')),
+  })
+
+/** In the order they were added, so Email, CRM and VoIP lead as on the paper form. */
+export const useAccessTypes = () =>
+  useQuery({
+    queryKey: lookupKeys.accessTypes,
+    staleTime: LONG,
+    queryFn: () => rows<AccessType>(supabase.from('access_types').select('*').order('id')),
   })
 
 export const useStockItems = () =>

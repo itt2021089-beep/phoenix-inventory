@@ -95,6 +95,7 @@ export function IssuePage() {
       startEmployeeId={params.get('employee')}
       startAssetTag={params.get('asset')}
       newJoiner={params.get('joiner') === '1'}
+      userFormNo={params.get('form')}
     />
   )
 }
@@ -105,6 +106,7 @@ function IssueForm({
   startEmployeeId,
   startAssetTag,
   newJoiner,
+  userFormNo,
 }: {
   people: PersonRow[]
   assets: AssetListRow[]
@@ -112,6 +114,8 @@ function IssueForm({
   startAssetTag: string | null
   /** Arrived from "Save and issue devices" on a new person. */
   newJoiner: boolean
+  /** Their onboarding form, which lists what is issued here. */
+  userFormNo: string | null
 }) {
   const accessoryTypes = useAccessoryTypes()
   const stock = useStockList()
@@ -210,6 +214,7 @@ function IssueForm({
           formNo={done.formNo}
           tags={done.tags}
           personId={done.personId}
+          userFormNo={done.personId === startEmployeeId ? userFormNo : null}
           againLabel="Issue something else"
           onAgain={() => {
             setDone(null)

@@ -63,7 +63,7 @@ check(ping.status === 200 && ping.text.trim() === '1', 'ping() answers 1 (the ke
 // 2. Every table and view: nothing readable. Discover the names the API publishes.
 const spec = await call('/rest/v1/')
 let names = spec.json?.paths ? Object.keys(spec.json.paths).map((p) => p.slice(1)).filter((p) => p && !p.startsWith('rpc/')) : []
-const FALLBACK = ['profiles', 'departments', 'locations', 'categories', 'vendors', 'stock_items', 'accessory_types', 'settings', 'employees', 'assets', 'asset_accessories', 'handover_forms', 'change_log', 'audit_log', 'fault_log', 'service_jobs', 'service_lines', 'stock_movements', 'photos', 'v_dashboard', 'v_category_summary', 'v_department_summary', 'v_employee_holdings', 'v_asset_costs', 'v_due_soon', 'v_stock_levels', 'v_open_faults', 'v_spend_monthly']
+const FALLBACK = ['profiles', 'departments', 'locations', 'categories', 'vendors', 'stock_items', 'accessory_types', 'settings', 'employees', 'assets', 'asset_accessories', 'handover_forms', 'change_log', 'audit_log', 'fault_log', 'service_jobs', 'service_lines', 'stock_movements', 'photos', 'access_types', 'employee_access', 'user_forms', 'v_access_after_leaving', 'v_dashboard', 'v_category_summary', 'v_department_summary', 'v_employee_holdings', 'v_asset_costs', 'v_due_soon', 'v_stock_levels', 'v_open_faults', 'v_spend_monthly']
 names = [...new Set([...names, ...FALLBACK])]
 let open = []
 for (const n of names) {
