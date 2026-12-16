@@ -380,6 +380,16 @@ department left their items as Common even after Sahan set it.
   department change moved their laptop and headset, Change status, Change department and Edit
   accessories each saved with a Change Log row, and 12 pages fit a phone.
 
+### Onboarding and offboarding form (15/12/2026)
+Replaces the Word "User Onboarding / Offboarding Request Form". Migration `onboarding_offboarding`.
+- [x] Add person records access (Email, CRM, VoIP) and makes a `UOF-` form
+- [x] Offboard: items back, access revoked, marked Left, form made, in one transaction
+- [x] Access on the person's page and in the People export; `/people/access` to enter what people
+  already have; Settings -> Access types
+- [x] Printable form (`/print/user-form/:formNo`) and the Home warning for a leaver's live access
+- [x] Checks: `supabase/tests/onboarding.sql` (in CI), and the whole flow in the browser
+- [ ] Push the migration to PROD **before** merging: the People page reads the new tables
+
 ### Later (not scheduled)
 - Email reminders through custom SMTP, using the company mailbox.
 - Stock-take mode: walk the office scanning labels; the app lists what wasn't scanned.

@@ -13,7 +13,7 @@ import { supabase } from '@/lib/supabase'
  * Every hand-over changes assets, people's holdings and the dashboard. A ticked accessory also
  * moves stock, and a return can open a fault, so those lists are refreshed too.
  */
-function useRefreshAll() {
+export function useRefreshAll() {
   const qc = useQueryClient()
   return () => {
     void qc.invalidateQueries({ queryKey: assetKeys.all })

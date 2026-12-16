@@ -45,6 +45,7 @@ export type AttentionInput = {
     'stock_item_id' | 'item_code' | 'name' | 'qty_on_hand' | 'reorder_level'
   >[]
   openFaults: Pick<Tables<'v_open_faults'>, 'status'>[]
+  leftWithAccess: Pick<Tables<'v_access_after_leaving'>, 'employee_id' | 'full_name' | 'systems'>[]
 }
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
@@ -71,6 +72,15 @@ function dueGroupText(rows: DueRow[]): string {
 export function attentionItems(d: AttentionInput): AttentionItem[] {
   const items: AttentionItem[] = []
   const t = d.totals
+
+  for (const p of d.leftWithAccess) {
+    items.push({
+      key: `access-${p.employee_id}`,
+      tone: 'danger',
+      text: `${p.full_name} has left but still has access: ${p.systems}`,
+      to: `/people/${p.employee_id}`,
+    })
+  }
 
   const open = d.openFaults.length || (t?.open_faults ?? 0)
   if (open > 0) {

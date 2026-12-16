@@ -4,6 +4,8 @@ import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router'
 import { AppLayout } from '@/components/AppLayout'
 import { MorePage } from '@/components/MorePage'
 import { NotFoundPage } from '@/components/NotFoundPage'
+import { ExistingAccessPage } from '@/features/access/ExistingAccessPage'
+import { OffboardPage } from '@/features/access/OffboardPage'
 import { AddAssetPage } from '@/features/assets/AddAssetPage'
 import { AssetPage } from '@/features/assets/AssetPage'
 import { AssetsListPage } from '@/features/assets/AssetsListPage'
@@ -33,6 +35,7 @@ import { PersonPage } from '@/features/people/PersonPage'
 import { ReportsPage } from '@/features/reports/ReportsPage'
 import { LabelsPrintPage } from '@/features/labels/LabelsPrintPage'
 import { LeaverClearancePrint } from '@/features/print/LeaverClearancePrint'
+import { UserFormPrint } from '@/features/print/UserFormPrint'
 import { HandoverFormPrint } from '@/features/print/HandoverFormPrint'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 
@@ -62,6 +65,7 @@ export default function App() {
             <Route element={<RequireAuth />}>
               {/* Print pages: A4, no app chrome. Viewers may print too. */}
               <Route path="print/handover/:formNo" element={<HandoverFormPrint />} />
+              <Route path="print/user-form/:formNo" element={<UserFormPrint />} />
               <Route path="print/leaver/:id" element={<LeaverClearancePrint />} />
               <Route element={<RequireAdmin />}>
                 <Route path="print/labels" element={<LabelsPrintPage />} />
@@ -81,6 +85,8 @@ export default function App() {
                   <Route path="assets/new" element={<AddAssetPage />} />
                   <Route path="assets/:tag/edit" element={<EditAssetPage />} />
                   <Route path="people/new" element={<PersonFormPage />} />
+                  <Route path="people/access" element={<ExistingAccessPage />} />
+                  <Route path="people/:id/offboard" element={<OffboardPage />} />
                   <Route path="people/:id/edit" element={<PersonFormPage />} />
                   {/* Not in the menu: kept only to load the real workbook into PROD at go-live
                       (docs/GO_LIVE.md step 5). Delete it, and its code, once that is done. */}

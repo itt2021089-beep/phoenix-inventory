@@ -5,6 +5,7 @@ import { QueryState } from '@/components/QueryState'
 import { Card, CardContent } from '@/components/ui/card'
 import { useAuth } from '@/features/auth/useAuth'
 import {
+  useAccessTypes,
   useAccessoryTypes,
   useCategories,
   useDepartments,
@@ -21,6 +22,7 @@ import { ListEditor } from './ListEditor'
 const TABS = [
   { key: 'categories', label: 'Categories' },
   { key: 'accessories', label: 'Accessories' },
+  { key: 'access', label: 'Access types' },
   { key: 'departments', label: 'Departments' },
   { key: 'vendors', label: 'Suppliers & vendors' },
   { key: 'thresholds', label: 'Reminders & limits' },
@@ -37,11 +39,12 @@ export function SettingsPage() {
 
   const categories = useCategories()
   const accessories = useAccessoryTypes()
+  const access = useAccessTypes()
   const stock = useStockItems()
   const departments = useDepartments()
   const vendors = useVendors()
   // The thresholds tab loads its own rows, so it has no query to show a spinner for here.
-  const active = { categories, accessories, departments, vendors, thresholds: null }[tab]
+  const active = { categories, accessories, access, departments, vendors, thresholds: null }[tab]
 
   return (
     <div>
@@ -101,6 +104,20 @@ export function SettingsPage() {
                     show: (r) => stock.data?.find((s) => s.id === r.stock_item_id)?.name ?? '',
                   },
                 ]}
+              />
+            </>
+          )}
+          {tab === 'access' && access.data && (
+            <>
+              <p className="mb-3 text-sm text-muted-foreground">
+                The systems someone can be given access to, on the onboarding and offboarding forms.
+              </p>
+              <ListEditor
+                table="access_types"
+                noun="access type"
+                canEdit={canEdit}
+                rows={access.data}
+                columns={[{ key: 'name', label: 'System', required: true }]}
               />
             </>
           )}

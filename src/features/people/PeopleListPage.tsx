@@ -65,11 +65,16 @@ export function PeopleListPage() {
               <Download /> Export to Excel
             </Button>
             {isAdmin && (
-              <Button asChild>
-                <Link to="/people/new">
-                  <Plus /> Add person
-                </Link>
-              </Button>
+              <>
+                <Button variant="outline" asChild>
+                  <Link to="/people/access">Existing access</Link>
+                </Button>
+                <Button asChild>
+                  <Link to="/people/new">
+                    <Plus /> Add person
+                  </Link>
+                </Button>
+              </>
             )}
           </>
         }

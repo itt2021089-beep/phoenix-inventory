@@ -17,6 +17,7 @@ const person = (over: Partial<PersonRow>): PersonRow => ({
   notes: null,
   department: { name: 'Travel' },
   held: [{ count: 2 }],
+  access: [],
   ...over,
 })
 

@@ -6,6 +6,7 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
   categories_name_key: 'There is already a category with that name.',
   categories_tag_prefix_key: 'Another category already uses that prefix.',
   vendors_name_key: 'There is already a vendor with that name.',
+  access_types_name_key: 'There is already an access type with that name.',
   accessory_types_name_key: 'There is already an accessory with that name.',
 }
 

@@ -11,6 +11,7 @@ export function HandoverDone({
   formNo,
   tags,
   personId,
+  userFormNo,
   onAgain,
   againLabel,
 }: {
@@ -18,6 +19,8 @@ export function HandoverDone({
   formNo: string | null
   tags: string[]
   personId?: string
+  /** The onboarding form to print as well, for a new joiner. */
+  userFormNo?: string | null
   onAgain: () => void
   againLabel: string
 }) {
@@ -51,6 +54,13 @@ export function HandoverDone({
           <Button variant="outline" onClick={onAgain}>
             {againLabel}
           </Button>
+          {userFormNo && (
+            <Button variant="outline" asChild>
+              <Link to={`/print/user-form/${userFormNo}`} target="_blank" rel="noopener">
+                <Printer /> Onboarding form {userFormNo}
+              </Link>
+            </Button>
+          )}
           {personId && (
             <Button variant="outline" asChild>
               <Link to={`/people/${personId}`}>Go to person</Link>

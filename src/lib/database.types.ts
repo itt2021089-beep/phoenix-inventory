@@ -39,6 +39,25 @@ export type Database = {
   }
   public: {
     Tables: {
+      access_types: {
+        Row: {
+          id: number
+          is_active: boolean
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: never
+          is_active?: boolean
+          name: string
+        }
+        Update: {
+          id?: never
+          is_active?: boolean
+          name?: string
+        }
+        Relationships: []
+      }
       accessory_types: {
         Row: {
           id: number
@@ -46,6 +65,7 @@ export type Database = {
           name: string
           stock_item_id: number | null
         }
+        ComputedFields: never
         Insert: {
           id?: never
           is_active?: boolean
@@ -80,6 +100,7 @@ export type Database = {
           accessory_type_id: number
           asset_id: string
         }
+        ComputedFields: never
         Insert: {
           accessory_type_id: number
           asset_id: string
@@ -155,6 +176,7 @@ export type Database = {
           updated_by: string | null
           warranty_until: string | null
         }
+        ComputedFields: never
         Insert: {
           accessories_note?: string | null
           asset_tag: string
@@ -218,6 +240,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "employees"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assets_assigned_employee_id_fkey"
+            columns: ["assigned_employee_id"]
+            isOneToOne: false
+            referencedRelation: "v_access_after_leaving"
+            referencedColumns: ["employee_id"]
           },
           {
             foreignKeyName: "assets_assigned_employee_id_fkey"
@@ -288,6 +317,7 @@ export type Database = {
           table_name: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           at?: string
@@ -323,6 +353,7 @@ export type Database = {
           tag_prefix: string
           typical_replacement_cost: number | null
         }
+        ComputedFields: never
         Insert: {
           category_group?: string
           custom_fields?: Json
@@ -370,6 +401,7 @@ export type Database = {
           to_location_id: number | null
           to_text: string | null
         }
+        ComputedFields: never
         Insert: {
           accessories?: string[]
           accessories_missing?: string[]
@@ -450,6 +482,13 @@ export type Database = {
             foreignKeyName: "change_log_from_employee_id_fkey"
             columns: ["from_employee_id"]
             isOneToOne: false
+            referencedRelation: "v_access_after_leaving"
+            referencedColumns: ["employee_id"]
+          },
+          {
+            foreignKeyName: "change_log_from_employee_id_fkey"
+            columns: ["from_employee_id"]
+            isOneToOne: false
             referencedRelation: "v_employee_holdings"
             referencedColumns: ["employee_id"]
           },
@@ -478,6 +517,13 @@ export type Database = {
             foreignKeyName: "change_log_to_employee_id_fkey"
             columns: ["to_employee_id"]
             isOneToOne: false
+            referencedRelation: "v_access_after_leaving"
+            referencedColumns: ["employee_id"]
+          },
+          {
+            foreignKeyName: "change_log_to_employee_id_fkey"
+            columns: ["to_employee_id"]
+            isOneToOne: false
             referencedRelation: "v_employee_holdings"
             referencedColumns: ["employee_id"]
           },
@@ -496,6 +542,7 @@ export type Database = {
           is_active: boolean
           name: string
         }
+        ComputedFields: never
         Insert: {
           id?: never
           is_active?: boolean
@@ -507,6 +554,92 @@ export type Database = {
           name?: string
         }
         Relationships: []
+      }
+      employee_access: {
+        Row: {
+          access_type_id: number
+          created_at: string
+          created_by: string | null
+          details: string | null
+          employee_id: string
+          grant_form_id: number | null
+          granted_on: string | null
+          id: number
+          revoke_form_id: number | null
+          revoked_on: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_type_id: number
+          created_at?: string
+          created_by?: string | null
+          details?: string | null
+          employee_id: string
+          grant_form_id?: number | null
+          granted_on?: string | null
+          id?: never
+          revoke_form_id?: number | null
+          revoked_on?: string | null
+          updated_at?: string
+        }
+        Update: {
+          access_type_id?: number
+          created_at?: string
+          created_by?: string | null
+          details?: string | null
+          employee_id?: string
+          grant_form_id?: number | null
+          granted_on?: string | null
+          id?: never
+          revoke_form_id?: number | null
+          revoked_on?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_access_access_type_id_fkey"
+            columns: ["access_type_id"]
+            isOneToOne: false
+            referencedRelation: "access_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_access_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_access_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "v_access_after_leaving"
+            referencedColumns: ["employee_id"]
+          },
+          {
+            foreignKeyName: "employee_access_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "v_employee_holdings"
+            referencedColumns: ["employee_id"]
+          },
+          {
+            foreignKeyName: "employee_access_grant_form_id_fkey"
+            columns: ["grant_form_id"]
+            isOneToOne: false
+            referencedRelation: "user_forms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_access_revoke_form_id_fkey"
+            columns: ["revoke_form_id"]
+            isOneToOne: false
+            referencedRelation: "user_forms"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       employees: {
         Row: {
@@ -525,6 +658,7 @@ export type Database = {
           status: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           contact_no?: string | null
           created_at?: string
@@ -607,6 +741,7 @@ export type Database = {
           updated_at: string | null
           vendor_id: number | null
         }
+        ComputedFields: never
         Insert: {
           action_taken?: string | null
           asset_id: string
@@ -697,6 +832,13 @@ export type Database = {
             foreignKeyName: "fault_log_holder_employee_id_fkey"
             columns: ["holder_employee_id"]
             isOneToOne: false
+            referencedRelation: "v_access_after_leaving"
+            referencedColumns: ["employee_id"]
+          },
+          {
+            foreignKeyName: "fault_log_holder_employee_id_fkey"
+            columns: ["holder_employee_id"]
+            isOneToOne: false
             referencedRelation: "v_employee_holdings"
             referencedColumns: ["employee_id"]
           },
@@ -706,6 +848,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "employees"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fault_log_reported_by_employee_id_fkey"
+            columns: ["reported_by_employee_id"]
+            isOneToOne: false
+            referencedRelation: "v_access_after_leaving"
+            referencedColumns: ["employee_id"]
           },
           {
             foreignKeyName: "fault_log_reported_by_employee_id_fkey"
@@ -720,6 +869,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "employees"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fault_log_responsible_employee_id_fkey"
+            columns: ["responsible_employee_id"]
+            isOneToOne: false
+            referencedRelation: "v_access_after_leaving"
+            referencedColumns: ["employee_id"]
           },
           {
             foreignKeyName: "fault_log_responsible_employee_id_fkey"
@@ -759,6 +915,7 @@ export type Database = {
           return_condition: string | null
           signed_copy_path: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -799,6 +956,13 @@ export type Database = {
             foreignKeyName: "handover_forms_employee_id_fkey"
             columns: ["employee_id"]
             isOneToOne: false
+            referencedRelation: "v_access_after_leaving"
+            referencedColumns: ["employee_id"]
+          },
+          {
+            foreignKeyName: "handover_forms_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
             referencedRelation: "v_employee_holdings"
             referencedColumns: ["employee_id"]
           },
@@ -808,6 +972,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "employees"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "handover_forms_from_employee_id_fkey"
+            columns: ["from_employee_id"]
+            isOneToOne: false
+            referencedRelation: "v_access_after_leaving"
+            referencedColumns: ["employee_id"]
           },
           {
             foreignKeyName: "handover_forms_from_employee_id_fkey"
@@ -825,6 +996,7 @@ export type Database = {
           kind: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           id?: never
           is_active?: boolean
@@ -849,6 +1021,7 @@ export type Database = {
           kind: string
           storage_path: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -877,6 +1050,7 @@ export type Database = {
           id: string
           role: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           employee_id?: string | null
@@ -903,6 +1077,13 @@ export type Database = {
             foreignKeyName: "profiles_employee_id_fkey"
             columns: ["employee_id"]
             isOneToOne: false
+            referencedRelation: "v_access_after_leaving"
+            referencedColumns: ["employee_id"]
+          },
+          {
+            foreignKeyName: "profiles_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
             referencedRelation: "v_employee_holdings"
             referencedColumns: ["employee_id"]
           },
@@ -921,6 +1102,7 @@ export type Database = {
           service_date: string
           vendor_id: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -965,6 +1147,7 @@ export type Database = {
           notes: string | null
           work_done: string
         }
+        ComputedFields: never
         Insert: {
           asset_id: string
           cost?: number
@@ -1026,6 +1209,7 @@ export type Database = {
           key: string
           value: Json
         }
+        ComputedFields: never
         Insert: {
           key: string
           value: Json
@@ -1048,6 +1232,7 @@ export type Database = {
           reorder_level: number
           unit: string
         }
+        ComputedFields: never
         Insert: {
           id?: never
           is_active?: boolean
@@ -1097,6 +1282,7 @@ export type Database = {
           unit_cost: number | null
           vendor_id: number | null
         }
+        ComputedFields: never
         Insert: {
           change_log_id?: number | null
           created_at?: string
@@ -1162,6 +1348,13 @@ export type Database = {
             foreignKeyName: "stock_movements_employee_id_fkey"
             columns: ["employee_id"]
             isOneToOne: false
+            referencedRelation: "v_access_after_leaving"
+            referencedColumns: ["employee_id"]
+          },
+          {
+            foreignKeyName: "stock_movements_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
             referencedRelation: "v_employee_holdings"
             referencedColumns: ["employee_id"]
           },
@@ -1188,6 +1381,80 @@ export type Database = {
           },
         ]
       }
+      user_forms: {
+        Row: {
+          approved_by: string | null
+          approved_on: string | null
+          created_at: string
+          created_by: string | null
+          employee_id: string
+          form_date: string
+          form_no: string
+          form_type: string
+          id: number
+          it_notes: string | null
+          notes: string | null
+          requested_by: string | null
+          requested_on: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_by?: string | null
+          approved_on?: string | null
+          created_at?: string
+          created_by?: string | null
+          employee_id: string
+          form_date?: string
+          form_no?: string
+          form_type: string
+          id?: never
+          it_notes?: string | null
+          notes?: string | null
+          requested_by?: string | null
+          requested_on?: string | null
+          updated_at?: string
+        }
+        Update: {
+          approved_by?: string | null
+          approved_on?: string | null
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string
+          form_date?: string
+          form_no?: string
+          form_type?: string
+          id?: never
+          it_notes?: string | null
+          notes?: string | null
+          requested_by?: string | null
+          requested_on?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_forms_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_forms_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "v_access_after_leaving"
+            referencedColumns: ["employee_id"]
+          },
+          {
+            foreignKeyName: "user_forms_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "v_employee_holdings"
+            referencedColumns: ["employee_id"]
+          },
+        ]
+      }
       vendors: {
         Row: {
           contact_person: string | null
@@ -1200,6 +1467,7 @@ export type Database = {
           notes: string | null
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           contact_person?: string | null
           created_at?: string
@@ -1226,6 +1494,16 @@ export type Database = {
       }
     }
     Views: {
+      v_access_after_leaving: {
+        Row: {
+          employee_id: string | null
+          full_name: string | null
+          left_on: string | null
+          systems: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_asset_costs: {
         Row: {
           asset_id: string | null
@@ -1245,6 +1523,7 @@ export type Database = {
           spend_pct: number | null
           status: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "assets_category_id_fkey"
@@ -1284,6 +1563,7 @@ export type Database = {
           tag_prefix: string | null
           under_repair: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_dashboard: {
@@ -1302,6 +1582,7 @@ export type Database = {
           spare_total: number | null
           stock_to_reorder: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_department_summary: {
@@ -1312,6 +1593,7 @@ export type Database = {
           department: string | null
           department_id: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_due_soon: {
@@ -1328,6 +1610,7 @@ export type Database = {
           model: string | null
           overdue: boolean | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_employee_holdings: {
@@ -1346,6 +1629,7 @@ export type Database = {
           model: string | null
           serial_number: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_open_faults: {
@@ -1364,6 +1648,7 @@ export type Database = {
           status: string | null
           vendor: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_spend_monthly: {
@@ -1374,6 +1659,7 @@ export type Database = {
           month: string | null
           source: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_stock_levels: {
@@ -1387,6 +1673,7 @@ export type Database = {
           stock_item_id: number | null
           unit: string | null
         }
+        ComputedFields: never
         Insert: {
           is_active?: boolean | null
           item_code?: string | null
@@ -1433,7 +1720,7 @@ export type Database = {
         }
         Returns: undefined
       }
-      _allow_asset_moves: { Args: never; Returns: string }
+      _allow_asset_moves: { Args: Record<PropertyKey, never>; Returns: string }
       _clean_tag: { Args: { p_tag: string }; Returns: string }
       _department_name: { Args: { p_id: number }; Returns: string }
       _end_of_life: {
@@ -1445,12 +1732,52 @@ export type Database = {
         }
         Returns: undefined
       }
+      _grant_access: {
+        Args: {
+          p_access_type_id: number
+          p_date: string
+          p_details: string
+          p_employee_id: string
+          p_form_id: number
+        }
+        Returns: undefined
+      }
       _int_setting: {
         Args: { p_default: number; p_key: string }
         Returns: number
       }
-      _it_store_id: { Args: never; Returns: number }
-      _require_admin: { Args: never; Returns: undefined }
+      _it_store_id: { Args: Record<PropertyKey, never>; Returns: number }
+      _make_user_form: {
+        Args: {
+          p_date: string
+          p_employee_id: string
+          p_form: Json
+          p_type: string
+        }
+        Returns: {
+          approved_by: string | null
+          approved_on: string | null
+          created_at: string
+          created_by: string | null
+          employee_id: string
+          form_date: string
+          form_no: string
+          form_type: string
+          id: number
+          it_notes: string | null
+          notes: string | null
+          requested_by: string | null
+          requested_on: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "user_forms"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      _require_admin: { Args: Record<PropertyKey, never>; Returns: undefined }
       _restore_asset_moves: { Args: { p_previous: string }; Returns: undefined }
       _smallint_array: { Args: { p: Json }; Returns: number[] }
       _status_label: { Args: { p_status: string }; Returns: string }
@@ -1504,9 +1831,10 @@ export type Database = {
           model: string
         }[]
       }
+      grant_access: { Args: { p_rows: Json }; Returns: undefined }
       import_workbook: { Args: { p_payload: Json }; Returns: Json }
-      is_admin: { Args: never; Returns: boolean }
-      is_viewer_or_admin: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_viewer_or_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       issue_assets: {
         Args: {
           p_employee_id: string
@@ -1529,7 +1857,22 @@ export type Database = {
         Returns: undefined
       }
       next_asset_tag: { Args: { p_category_id: number }; Returns: string }
-      ping: { Args: never; Returns: number }
+      offboard_employee: {
+        Args: {
+          p_access_ids?: number[]
+          p_employee_id: string
+          p_form?: Json
+          p_items?: Json
+          p_last_day?: string
+          p_return?: Json
+        }
+        Returns: Json
+      }
+      onboard_employee: {
+        Args: { p_access?: Json; p_form?: Json; p_person: Json }
+        Returns: Json
+      }
+      ping: { Args: Record<PropertyKey, never>; Returns: number }
       record_service_job: {
         Args: { p_header: Json; p_lines: Json }
         Returns: string
@@ -1550,6 +1893,10 @@ export type Database = {
         }
         Returns: string
       }
+      revoke_access: {
+        Args: { p_access_id: number; p_date?: string }
+        Returns: undefined
+      }
       send_for_repair: {
         Args: {
           p_asset_id: string
@@ -1558,6 +1905,10 @@ export type Database = {
           p_reason?: string
           p_vendor_id?: number
         }
+        Returns: undefined
+      }
+      set_access_details: {
+        Args: { p_access_id: number; p_details: string }
         Returns: undefined
       }
       set_asset_accessories: {
